@@ -1,0 +1,737 @@
+hello
+world `x` ${y}
+<!DOCTYPE html>
+<html lang="az" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AliSales — Restoranlar &amp; Endirimlər</title>
+<meta name="description" content="AliSales: find restaurants, menus and endirimlər (deals) near you. AZ / EN / RU.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{
+  --bg:#0a0e1f; --bg2:#101733; --card:rgba(255,255,255,.06); --card-b:rgba(255,255,255,.10);
+  --text:#f2f4ff; --muted:#a3abc9; --accent:#ff7a18; --accent2:#ff3d71; --teal:#22d3ee; --ok:#34d399;
+  --grad:linear-gradient(135deg,#ff7a18,#ff3d71); --shadow:0 20px 50px -20px rgba(0,0,0,.6);
+  --r:20px; --ease:cubic-bezier(.22,1,.36,1);
+}
+[data-theme="light"]{
+  --bg:#f6f7fd; --bg2:#ffffff; --card:rgba(255,255,255,.85); --card-b:rgba(20,30,80,.10);
+  --text:#161a33; --muted:#5d6486; --shadow:0 20px 40px -22px rgba(30,40,100,.35);
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font-family:"Plus Jakarta Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:inherit}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(1200px 600px at 80% -10%,var(--bg2),transparent),var(--bg)}
+.blob{position:absolute;border-radius:50%;filter:blur(80px);opacity:.45;animation:float 18s ease-in-out infinite}
+.blob.b1{width:420px;height:420px;background:#ff7a18;top:-120px;left:-100px}
+.blob.b2{width:380px;height:380px;background:#7c3aed;top:30%;right:-120px;animation-delay:-6s}
+.blob.b3{width:340px;height:340px;background:#22d3ee;bottom:-120px;left:25%;animation-delay:-11s;opacity:.28}
+[data-theme="light"] .blob{opacity:.25}
+@keyframes float{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(40px,30px) scale(1.08)}66%{transform:translate(-30px,50px) scale(.95)}}
+
+.wrap{width:min(1240px,100% - 32px);margin-inline:auto}
+header.top{position:sticky;top:0;z-index:50;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);background:color-mix(in srgb,var(--bg) 70%,transparent);border-bottom:1px solid var(--card-b)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:-.02em;text-decoration:none}
+.logo i{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--grad);font-style:normal;font-size:18px;box-shadow:0 8px 20px -6px var(--accent2);animation:pop .8s var(--ease) both}
+.logo b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+@keyframes pop{from{transform:scale(.3) rotate(-30deg);opacity:0}to{transform:none;opacity:1}}
+.tools{display:flex;align-items:center;gap:10px}
+.lang{position:relative;display:flex;padding:4px;border-radius:999px;background:var(--card);border:1px solid var(--card-b)}
+.lang button{position:relative;z-index:1;padding:7px 14px;border-radius:999px;font-weight:700;font-size:13px;color:var(--muted);transition:color .3s}
+.lang button.on{color:#fff}
+.lang .ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:999px;background:var(--grad);transition:transform .45s var(--ease);box-shadow:0 6px 16px -6px var(--accent2)}
+.icon-btn{width:40px;height:40px;border-radius:50%;background:var(--card);border:1px solid var(--card-b);display:grid;place-items:center;transition:transform .3s var(--ease)}
+.icon-btn:hover{transform:rotate(20deg) scale(1.08)}
+
+.hero{padding:56px 0 24px;text-align:center}
+.hero .pill{display:inline-block;padding:7px 14px;border-radius:999px;background:var(--card);border:1px solid var(--card-b);font-size:13px;font-weight:600;color:var(--muted);animation:up .7s var(--ease) both}
+.hero h1{font-size:clamp(34px,6vw,64px);line-height:1.05;letter-spacing:-.03em;margin:18px auto 14px;max-width:16ch;font-weight:800;animation:up .8s .08s var(--ease) both}
+.hero h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.sub{color:var(--muted);font-size:clamp(15px,2vw,18px);max-width:52ch;margin:0 auto 28px;animation:up .8s .16s var(--ease) both}
+@keyframes up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+
+.search{position:relative;max-width:820px;margin:0 auto;animation:up .8s .24s var(--ease) both}
+.sbox{display:flex;gap:8px;padding:8px;border-radius:24px;background:var(--card);border:1px solid var(--card-b);box-shadow:var(--shadow);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:box-shadow .3s,border-color .3s}
+.sbox:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px rgba(255,122,24,.18),var(--shadow)}
+.sbox .field{flex:1;display:flex;align-items:center;gap:10px;padding:0 14px;min-width:0}
+.sbox input{flex:1;min-width:0;background:none;border:0;outline:0;font-size:16px;padding:14px 0}
+.sbox input::placeholder{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 22px;height:50px;border-radius:16px;font-weight:700;transition:transform .25s var(--ease),box-shadow .25s,opacity .2s}
+.btn:active{transform:scale(.96)}
+.btn.primary{background:var(--grad);color:#fff;box-shadow:0 10px 24px -10px var(--accent2)}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 14px 28px -10px var(--accent2)}
+.btn.ghost{background:var(--card);border:1px solid var(--card-b)}
+.btn.ghost:hover{transform:translateY(-2px)}
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:20;text-align:left;border-radius:18px;background:var(--bg2);border:1px solid var(--card-b);box-shadow:var(--shadow);overflow:hidden;display:none}
+.sugg.show{display:block;animation:up .25s var(--ease)}
+.sugg button{display:block;width:100%;text-align:left;padding:12px 18px;font-size:14px;transition:background .2s}
+.sugg button:hover{background:var(--card)}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:16px;animation:up .8s .32s var(--ease) both}
+.chip{padding:9px 16px;border-radius:999px;background:var(--card);border:1px solid var(--card-b);font-size:13.5px;font-weight:600;transition:all .3s var(--ease);white-space:nowrap}
+.chip:hover{transform:translateY(-2px)}
+.chip.on{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 8px 18px -8px var(--accent2)}
+select.chip{appearance:none;padding-right:16px;cursor:pointer}
+select.chip option{color:#111}
+.lbl{font-size:12.5px;color:var(--muted);font-weight:600}
+
+main.wrap{padding:28px 0 60px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.bar h2{font-size:22px;letter-spacing:-.02em}
+.bar h2 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.layout{display:grid;gap:22px;grid-template-columns:1fr}
+@media(min-width:1040px){.layout{grid-template-columns:minmax(0,1fr) 440px}.mapcol{position:sticky;top:84px;height:calc(100vh - 110px)}}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));align-content:start}
+.card{position:relative;text-align:left;padding:18px;border-radius:var(--r);background:var(--card);border:1px solid var(--card-b);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:12px;transition:transform .4s var(--ease),box-shadow .4s,border-color .3s;animation:up .6s var(--ease) both;animation-delay:calc(var(--i)*45ms);overflow:hidden}
+.card::before{content:"";position:absolute;inset:0;background:radial-gradient(400px 120px at 0 0,rgba(255,122,24,.16),transparent);opacity:0;transition:opacity .4s}
+.card:hover{transform:translateY(-6px);box-shadow:var(--shadow);border-color:rgba(255,122,24,.5)}
+.card:hover::before{opacity:1}
+.card.sel{border-color:var(--accent)}
+.ctop{display:flex;gap:12px;align-items:center}
+.ico{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:linear-gradient(135deg,rgba(255,122,24,.25),rgba(255,61,113,.25));transition:transform .5s var(--ease)}
+.card:hover .ico{transform:rotate(-8deg) scale(1.1)}
+.card h3{font-size:16.5px;line-height:1.25;letter-spacing:-.01em}
+.card .meta{font-size:13px;color:var(--muted);margin-top:3px}
+.badge{position:absolute;top:14px;right:14px;padding:6px 11px;border-radius:999px;background:var(--grad);color:#fff;font-weight:800;font-size:13px;box-shadow:0 8px 16px -8px var(--accent2);animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.card .addr{font-size:13px;color:var(--muted);display:flex;gap:6px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(34,211,238,.12);color:var(--teal)}
+.tag.deal{background:rgba(255,122,24,.14);color:var(--accent)}
+.card .dealline{font-size:13px;font-weight:700;color:var(--accent)}
+
+.sk{height:178px;border-radius:var(--r);background:linear-gradient(100deg,var(--card) 30%,rgba(255,255,255,.14) 50%,var(--card) 70%);background-size:200% 100%;animation:shim 1.3s linear infinite;border:1px solid var(--card-b)}
+@keyframes shim{to{background-position:-200% 0}}
+.empty{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--muted);border:1px dashed var(--card-b);border-radius:var(--r);animation:up .6s var(--ease)}
+.empty big{display:block;font-size:48px;margin-bottom:10px;animation:float 5s ease-in-out infinite}
+.empty.err{color:#ff9aa8}
+
+#map{width:100%;height:100%;min-height:300px;border-radius:var(--r);border:1px solid var(--card-b);overflow:hidden;box-shadow:var(--shadow)}
+.mapcol{height:340px}
+@media(min-width:1040px){.mapcol{height:calc(100vh - 110px)}}
+[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.88) saturate(.8)}
+.pin{width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:var(--grad);display:grid;place-items:center;box-shadow:0 8px 16px -4px rgba(0,0,0,.5);border:2px solid #fff;transition:transform .3s var(--ease)}
+.pin span{transform:rotate(45deg);font-size:11px;font-weight:800;color:#fff}
+.pin.me{background:var(--teal)}
+.pin:hover,.pin.sel{transform:rotate(-45deg) scale(1.25)}
+.leaflet-container{font-family:inherit;background:var(--bg2)}
+
+.overlay{position:fixed;inset:0;z-index:90;background:rgba(5,8,20,.6);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .4s}
+.overlay.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:100;width:min(560px,100%);background:var(--bg2);border-left:1px solid var(--card-b);box-shadow:-30px 0 60px -20px rgba(0,0,0,.6);transform:translateX(105%);transition:transform .55s var(--ease);display:flex;flex-direction:column}
+.drawer.show{transform:none}
+.dh{padding:22px 22px 14px;display:flex;gap:14px;align-items:flex-start;border-bottom:1px solid var(--card-b)}
+.dh h2{font-size:22px;letter-spacing:-.02em;line-height:1.2}
+.dh .meta{color:var(--muted);font-size:13.5px;margin-top:4px}
+.dh .x{margin-left:auto}
+.tabs{display:flex;gap:6px;padding:12px 22px;position:relative}
+.tabs button{padding:9px 16px;border-radius:12px;font-weight:700;font-size:14px;color:var(--muted);transition:all .3s}
+.tabs button.on{background:var(--grad);color:#fff}
+.dbody{flex:1;overflow:auto;padding:6px 22px 30px}
+.pane{display:none}
+.pane.on{display:block;animation:up .45s var(--ease)}
+.dealbox{padding:16px 18px;border-radius:18px;background:linear-gradient(135deg,rgba(255,122,24,.2),rgba(255,61,113,.2));border:1px solid rgba(255,122,24,.4);margin:8px 0 16px}
+.dealbox b{display:block;font-size:20px;letter-spacing:-.01em}
+.dealbox small{color:var(--muted);display:block;margin-top:4px}
+.note{font-size:12px;color:var(--muted);padding:8px 12px;border-radius:12px;background:var(--card);border:1px dashed var(--card-b);margin:8px 0}
+.info{display:grid;gap:2px;margin:10px 0}
+.info div{display:grid;grid-template-columns:110px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--card-b);font-size:14.5px}
+.info dt,.info .k{color:var(--muted);font-weight:600;font-size:13px}
+.info a{color:var(--teal);text-decoration:none;word-break:break-all}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.acts .btn{height:44px;font-size:14px;text-decoration:none}
+.gbox{margin:16px 0;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--card-b)}
+.stars{color:#fbbf24;letter-spacing:2px}
+.photos{display:flex;gap:8px;overflow-x:auto;margin:12px 0;padding-bottom:6px;scroll-snap-type:x mandatory}
+.photos img{height:110px;width:150px;object-fit:cover;border-radius:12px;scroll-snap-align:start;flex:none}
+.rev{padding:10px 0;border-top:1px solid var(--card-b);font-size:13.5px;color:var(--muted)}
+.rev b{color:var(--text)}
+.course{margin:18px 0 6px;font-size:12.5px;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);font-weight:800}
+.dish{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px dashed var(--card-b);animation:up .5s var(--ease) both;animation-delay:calc(var(--i)*40ms)}
+.dish b{font-weight:600}
+.dish .p{font-weight:800;white-space:nowrap}
+.gmap{width:100%;height:380px;border:0;border-radius:18px;margin-top:10px;background:var(--card)}
+footer{padding:30px 0 50px;text-align:center;color:var(--muted);font-size:13px;border-top:1px solid var(--card-b)}
+footer b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fade{animation:fadeswap .45s var(--ease)}
+@keyframes fadeswap{from{opacity:.2;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(max-width:600px){.sbox{flex-wrap:wrap}.sbox .btn{flex:1}.info div{grid-template-columns:90px 1fr}.logo span{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
+<header class="top"><div class="wrap">
+  <a class="logo" href="#"><i>🔥</i><span>Ali<b>Sales</b></span></a>
+  <div class="tools">
+    <div class="lang" id="lang" role="group" aria-label="Language">
+      <div class="ind" id="langInd"></div>
+      <button data-l="az">AZ</button><button data-l="en">EN</button><button data-l="ru">RU</button>
+    </div>
+    <button class="icon-btn" id="themeBtn" aria-label="Theme">🌙</button>
+  </div>
+</div></header>
+
+<section class="hero wrap">
+  <span class="pill" data-i18n="tagline"></span>
+  <h1 data-i18n-html="heroTitle"></h1>
+  <p class="sub" data-i18n="heroSub"></p>
+  <div class="search">
+    <form class="sbox" id="form" autocomplete="off">
+      <label class="field"><span>📍</span><input id="q" type="text" data-i18n-ph="placeholder" aria-label="Location"></label>
+      <button type="button" class="btn ghost" id="locBtn"><span>🎯</span><span data-i18n="useMyLoc"></span></button>
+      <button type="submit" class="btn primary" data-i18n="search"></button>
+    </form>
+    <div class="sugg" id="sugg"></div>
+  </div>
+  <div class="row" id="quick"></div>
+  <div class="row">
+    <span class="lbl" data-i18n="radius"></span>
+    <select class="chip" id="radius">
+      <option value="500">500 m</option><option value="1000" selected>1 km</option>
+      <option value="2000">2 km</option><option value="5000">5 km</option>
+    </select>
+  </div>
+</section>
+
+<main class="wrap">
+  <div class="bar">
+    <h2 id="count"></h2>
+    <div class="filters" id="filters"></div>
+  </div>
+  <div class="layout">
+    <div class="grid" id="grid"></div>
+    <div class="mapcol"><div id="map"></div></div>
+  </div>
+</main>
+
+<footer><div class="wrap">
+  <div>Made by <b>Ali Abdulov</b> · AliSales</div>
+  <div style="margin-top:6px">Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · <a href="https://www.google.com/maps" target="_blank" rel="noopener">Google Maps</a></div>
+</div></footer>
+
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="dh">
+    <div class="ico" id="dIco"></div>
+    <div><h2 id="dName"></h2><div class="meta" id="dMeta"></div></div>
+    <button class="icon-btn x" id="dClose" aria-label="Close">✕</button>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="dbody" id="dbody"></div>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* AliSales — single file, browser only. Made by Ali Abdulov.
+   Data: OpenStreetMap (Nominatim + Overpass). Optional Google Places enrichment via CONFIG.GOOGLE_API_KEY.
+   Menus/deals: demo data unless menus.json / deals.json provide real entries (see README block at the bottom). */
+'use strict';
+const CONFIG = {
+  GOOGLE_API_KEY: '',                       // optional; restrict this key to your site's domain in Google Cloud
+  OVERPASS: ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'],
+  NOMINATIM: 'https://nominatim.openstreetmap.org',
+  CURRENCY: '₼'
+};
+const PRESETS = [
+  {id:'baku',  lat:40.4093, lon:49.8671, n:{az:'Bakı',en:'Baku',ru:'Баку'}},
+  {id:'ganja', lat:40.6828, lon:46.3606, n:{az:'Gəncə',en:'Ganja',ru:'Гянджа'}},
+  {id:'sumqayit', lat:40.5855, lon:49.6317, n:{az:'Sumqayıt',en:'Sumgait',ru:'Сумгаит'}},
+  {id:'sheki', lat:41.1919, lon:47.1706, n:{az:'Şəki',en:'Sheki',ru:'Шеки'}}
+];
+const CATS = ['local','italian','fastfood','asian','cafe'];
+const CAT_ICON = {local:'🍢',italian:'🍕',fastfood:'🍔',asian:'🍣',cafe:'☕'};
+
+const I18N = {
+ az:{tagline:'Yaxınlıqdakı restoranlar və endirimlər',heroTitle:'Yaxınlıqdakı ən yaxşı <span>endirimləri</span> tap',
+  heroSub:'Ünvanını yaz — restoranları, menyuları və aksiyaları bir yerdə göstərək.',
+  placeholder:'Ünvan və ya rayon yaz… (məs. Nizami küçəsi, Bakı)',useMyLoc:'Mənim yerim',search:'Axtar',radius:'Radius',
+  all:'Hamısı',onlyDeals:'🔥 Yalnız endirimli',sortNear:'Ən yaxın',sortDeal:'Ən böyük endirim',
+  found:'{n} restoran tapıldı',searching:'Restoranlar axtarılır…',idle:'Başlamaq üçün ünvanı yaz',
+  none:'Bu ərazidə nəticə yoxdur. Radiusu böyüt və ya filtrləri dəyiş.',idleMsg:'Ünvanını yaz və ya şəhər seç — yaxınlıqdakı restoranları göstərək.',
+  errGeo:'Ünvan tapılmadı. Başqa cür yazmağa çalış.',errLoc:'Məkan icazəsi verilmədi və ya əlçatan deyil.',errNet:'Serverə qoşulmaq alınmadı. Bir azdan yenidən cəhd et.',
+  cat_local:'Milli & Kabab',cat_italian:'Pizza & İtalyan',cat_fastfood:'Fast food',cat_asian:'Asiya & Suşi',cat_cafe:'Kafe & Desert',
+  tabInfo:'Məlumat',tabMenu:'Menyu',tabMap:'Xəritə',address:'Ünvan',phone:'Telefon',website:'Sayt',hours:'İş saatı',features:'İmkanlar',dist:'Məsafə',
+  openG:'Google Maps-də aç',route:'Yol tarifi',call:'Zəng et',noInfo:'Məlumat yoxdur',
+  f_outdoor:'Açıq hava',f_delivery:'Çatdırılma',f_takeaway:'Özü ilə',f_wheelchair:'Əlçatan giriş',f_wifi:'Wi-Fi',h247:'24/7',
+  demoMenu:'Nümunə menyu — real menyu deyil. Real menyunu menus.json faylına əlavə et.',demoDeal:'Nümunə endirim — real aksiya deyil. Real endirimi deals.json faylına əlavə et.',
+  until:'Bu gün {h}-a qədər',validTo:'Son tarix: {d}',noMenu:'Menyu yoxdur',
+  c_starter:'Başlanğıc',c_main:'Əsas yeməklər',c_dessert:'Desert',c_drink:'İçkilər',
+  d_pct:'{v}% endirim',d_bogo:'1 alana 1 pulsuz',d_combo:'Əsas yeməklə içki hədiyyə',
+  gTitle:'Google Maps',gRating:'Google reytinqi',gReviews:'rəy',gLoading:'Google məlumatı yüklənir…',gView:'Google-da bax',noGoogle:'Reytinq, şəkil və rəylər üçün CONFIG.GOOGLE_API_KEY əlavə et.',
+  mapTitle:'Google Maps-də yer',close:'Bağla'},
+ en:{tagline:'Nearby restaurants & endirimlər (deals)',heroTitle:'Find the best <span>deals</span> near you',
+  heroSub:'Type your location — we\'ll show restaurants, menus and deals in one place.',
+  placeholder:'Type an address or area… (e.g. Nizami street, Baku)',useMyLoc:'My location',search:'Search',radius:'Radius',
+  all:'All',onlyDeals:'🔥 Deals only',sortNear:'Nearest',sortDeal:'Biggest deal',
+  found:'{n} restaurants found',searching:'Searching restaurants…',idle:'Enter a location to start',
+  none:'Nothing here. Try a bigger radius or different filters.',idleMsg:'Type an address or pick a city — we\'ll show restaurants around it.',
+  errGeo:'Location not found. Try writing it differently.',errLoc:'Location permission denied or unavailable.',errNet:'Could not reach the server. Please try again shortly.',
+  cat_local:'Local & Grill',cat_italian:'Pizza & Italian',cat_fastfood:'Fast food',cat_asian:'Asian & Sushi',cat_cafe:'Cafe & Dessert',
+  tabInfo:'Info',tabMenu:'Menu',tabMap:'Map',address:'Address',phone:'Phone',website:'Website',hours:'Hours',features:'Features',dist:'Distance',
+  openG:'Open in Google Maps',route:'Directions',call:'Call',noInfo:'Not available',
+  f_outdoor:'Outdoor seating',f_delivery:'Delivery',f_takeaway:'Takeaway',f_wheelchair:'Wheelchair access',f_wifi:'Wi-Fi',h247:'24/7',
+  demoMenu:'Sample menu — not the real one. Add the real menu to menus.json.',demoDeal:'Sample deal — not a real promotion. Add real deals to deals.json.',
+  until:'Today until {h}',validTo:'Valid until {d}',noMenu:'No menu available',
+  c_starter:'Starters',c_main:'Mains',c_dessert:'Desserts',c_drink:'Drinks',
+  d_pct:'{v}% off',d_bogo:'Buy 1 get 1 free',d_combo:'Free drink with any main',
+  gTitle:'Google Maps',gRating:'Google rating',gReviews:'reviews',gLoading:'Loading Google data…',gView:'View on Google',noGoogle:'Add CONFIG.GOOGLE_API_KEY to show rating, photos and reviews.',
+  mapTitle:'Place on Google Maps',close:'Close'},
+ ru:{tagline:'Рестораны рядом и скидки (endirimlər)',heroTitle:'Находи лучшие <span>скидки</span> рядом с тобой',
+  heroSub:'Введи адрес — покажем рестораны, меню и акции в одном месте.',
+  placeholder:'Введите адрес или район… (напр. ул. Низами, Баку)',useMyLoc:'Моё место',search:'Найти',radius:'Радиус',
+  all:'Все',onlyDeals:'🔥 Только со скидкой',sortNear:'Ближайшие',sortDeal:'Лучшая скидка',
+  found:'Найдено ресторанов: {n}',searching:'Ищем рестораны…',idle:'Введите адрес, чтобы начать',
+  none:'Здесь ничего нет. Увеличьте радиус или измените фильтры.',idleMsg:'Введите адрес или выберите город — покажем рестораны вокруг.',
+  errGeo:'Адрес не найден. Попробуйте написать иначе.',errLoc:'Доступ к геолокации запрещён или недоступен.',errNet:'Не удалось связаться с сервером. Попробуйте позже.',
+  cat_local:'Местная кухня и гриль',cat_italian:'Пицца и итальянская',cat_fastfood:'Фастфуд',cat_asian:'Азия и суши',cat_cafe:'Кафе и десерты',
+  tabInfo:'Инфо',tabMenu:'Меню',tabMap:'Карта',address:'Адрес',phone:'Телефон',website:'Сайт',hours:'Часы работы',features:'Удобства',dist:'Расстояние',
+  openG:'Открыть в Google Maps',route:'Маршрут',call:'Позвонить',noInfo:'Нет данных',
+  f_outdoor:'Летняя веранда',f_delivery:'Доставка',f_takeaway:'С собой',f_wheelchair:'Доступ для колясок',f_wifi:'Wi-Fi',h247:'Круглосуточно',
+  demoMenu:'Примерное меню — не настоящее. Добавьте реальное меню в menus.json.',demoDeal:'Примерная скидка — не настоящая акция. Добавьте реальные акции в deals.json.',
+  until:'Сегодня до {h}',validTo:'Действует до {d}',noMenu:'Меню недоступно',
+  c_starter:'Закуски',c_main:'Основные блюда',c_dessert:'Десерты',c_drink:'Напитки',
+  d_pct:'Скидка {v}%',d_bogo:'1+1 в подарок',d_combo:'Напиток в подарок к основному блюду',
+  gTitle:'Google Maps',gRating:'Рейтинг Google',gReviews:'отзывов',gLoading:'Загружаем данные Google…',gView:'Открыть в Google',noGoogle:'Добавьте CONFIG.GOOGLE_API_KEY, чтобы видеть рейтинг, фото и отзывы.',
+  mapTitle:'Место на Google Maps',close:'Закрыть'}
+};
+
+/* Sample menus (demo only). n = [az, en, ru], p = base price in AZN. */
+const MENUS = {
+ local:[
+  {c:'starter',n:['Qutab (ətli)','Qutab (meat)','Кутаб с мясом'],p:6},
+  {c:'starter',n:['Dolma','Dolma','Долма'],p:12},
+  {c:'main',n:['Lülə kabab','Lula kebab','Люля-кебаб'],p:13},
+  {c:'main',n:['Tikə kabab','Tika kebab','Тика-кебаб'],p:17},
+  {c:'main',n:['Şah plov','Shah plov','Шах-плов'],p:19},
+  {c:'main',n:['Düşbərə','Dushbara dumplings','Дюшбара'],p:10},
+  {c:'main',n:['Piti','Piti stew','Пити'],p:15},
+  {c:'dessert',n:['Paxlava','Pakhlava','Пахлава'],p:7},
+  {c:'drink',n:['Ayran','Ayran','Айран'],p:3},
+  {c:'drink',n:['Armudu stəkanda çay','Tea in armudu glass','Чай в армуду'],p:2.5}],
+ italian:[
+  {c:'starter',n:['Sezar salatı','Caesar salad','Салат Цезарь'],p:12},
+  {c:'starter',n:['Sarımsaqlı çörək','Garlic bread','Чесночный хлеб'],p:6},
+  {c:'main',n:['Pizza Marqarita','Pizza Margherita','Пицца Маргарита'],p:14},
+  {c:'main',n:['Pizza Pepperoni','Pizza Pepperoni','Пицца Пепперони'],p:17},
+  {c:'main',n:['Dörd pendir pizzası','Four Cheese pizza','Пицца 4 сыра'],p:18},
+  {c:'main',n:['Karbonara','Carbonara','Карбонара'],p:16},
+  {c:'main',n:['Bolonez','Bolognese','Болоньезе'],p:15},
+  {c:'dessert',n:['Tiramisu','Tiramisu','Тирамису'],p:9},
+  {c:'drink',n:['Limonad','Lemonade','Лимонад'],p:5}],
+ fastfood:[
+  {c:'main',n:['Çizburger','Cheeseburger','Чизбургер'],p:8},
+  {c:'main',n:['Dublburger','Double burger','Двойной бургер'],p:12},
+  {c:'main',n:['Toyuq burger','Chicken burger','Чикен бургер'],p:9},
+  {c:'main',n:['Dönər lavaş','Doner wrap','Донер в лаваше'],p:7},
+  {c:'main',n:['Hot-doq','Hot dog','Хот-дог'],p:5},
+  {c:'starter',n:['Kartof fri','French fries','Картофель фри'],p:4},
+  {c:'starter',n:['Naget','Chicken nuggets','Наггетсы'],p:7},
+  {c:'drink',n:['Kola','Cola','Кола'],p:3},
+  {c:'drink',n:['Milkşeyk','Milkshake','Милкшейк'],p:6}],
+ asian:[
+  {c:'starter',n:['Miso şorbası','Miso soup','Мисо-суп'],p:6},
+  {c:'starter',n:['Yaz rulonları','Spring rolls','Спринг-роллы'],p:7},
+  {c:'main',n:['Kaliforniya roll','California roll','Ролл Калифорния'],p:14},
+  {c:'main',n:['Qızılbalıq nigiri seti','Salmon nigiri set','Сет нигири с лососем'],p:18},
+  {c:'main',n:['Ramen','Ramen','Рамен'],p:16},
+  {c:'main',n:['Teriyaki toyuq','Teriyaki chicken','Курица терияки'],p:15},
+  {c:'main',n:['Qızardılmış düyü','Fried rice','Жареный рис'],p:12},
+  {c:'dessert',n:['Moçi','Mochi','Моти'],p:8},
+  {c:'drink',n:['Yaşıl çay','Green tea','Зелёный чай'],p:4}],
+ cafe:[
+  {c:'drink',n:['Espresso','Espresso','Эспрессо'],p:3.5},
+  {c:'drink',n:['Kapuçino','Cappuccino','Капучино'],p:5},
+  {c:'drink',n:['Latte','Latte','Латте'],p:5.5},
+  {c:'drink',n:['Təzə portağal şirəsi','Fresh orange juice','Свежевыжатый апельсиновый сок'],p:6},
+  {c:'starter',n:['Kruasan','Croissant','Круассан'],p:4.5},
+  {c:'main',n:['Avokado tost','Avocado toast','Тост с авокадо'],p:11},
+  {c:'main',n:['Klub sendviç','Club sandwich','Клаб-сэндвич'],p:12},
+  {c:'main',n:['Pancake','Pancakes','Панкейки'],p:9},
+  {c:'dessert',n:['Çizkeyk','Cheesecake','Чизкейк'],p:8}]
+};
+
+const $ = (s,r=document)=>r.querySelector(s);
+const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u=>{ try{ const x=new URL(/^https?:\/\//i.test(u)?u:'https://'+u); return /^https?:$/.test(x.protocol)?x.href:null; }catch{ return null; } };
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch{ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch{} }
+};
+
+const state = {
+  lang: store.get('as_lang') || (['az','en','ru'].find(l=>(navigator.language||'').toLowerCase().startsWith(l)) || 'az'),
+  theme: store.get('as_theme') || 'dark',
+  center: null, radius: 1000, cat: 'all', onlyDeals: false, sort: 'near',
+  places: [], selected: null, status: 'idle', tab: 'info', googleCache: {},
+  overrides: {menus:{}, deals:{}}
+};
+const t = (k,p={})=>{ let s=(I18N[state.lang][k] ?? I18N.en[k] ?? k); for(const [a,b] of Object.entries(p)) s=s.replace('{'+a+'}',b); return s; };
+
+/* ---------- helpers ---------- */
+function hash(str){ let h=2166136261; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
+function haversine(a,b,c,d){ const R=6371000,r=x=>x*Math.PI/180,dLa=r(c-a),dLo=r(d-b);
+  const x=Math.sin(dLa/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(x)); }
+const fmtDist = m => m<1000 ? `${Math.max(10,Math.round(m/10)*10)} m` : `${(m/1000).toFixed(1)} km`;
+const fmtPrice = n => `${(Math.round(n*2)/2).toFixed(2).replace(/\.00$/,'')} ${CONFIG.CURRENCY}`;
+
+function categorize(tags){
+  const cu = (tags.cuisine||'').toLowerCase();
+  if(/azerbaijan|caucas|kebab|turkish|doner|grill|uzbek|georgian|regional|steak|bbq|persian|middle_eastern|lebanese|shawarma/.test(cu)) return 'local';
+  if(/pizza|ital|pasta|mediterr/.test(cu)) return 'italian';
+  if(/burger|chicken|american|sandwich|fried|hot_dog|kebab_fast/.test(cu)) return 'fastfood';
+  if(/sushi|japan|asian|chinese|thai|korean|ramen|noodle|vietnam|indian/.test(cu)) return 'asian';
+  if(/coffee|cake|dessert|ice_cream|bakery|tea|donut|waffle|crepe/.test(cu)) return 'cafe';
+  if(tags.amenity==='cafe') return 'cafe';
+  if(tags.amenity==='fast_food') return 'fastfood';
+  return 'local';
+}
+
+function makeDeal(p){
+  const o = state.overrides.deals[p.id];
+  if(o) return {type:o.type||'pct', value:o.value, until:o.until||null, demo:false};
+  const h = hash('deal'+p.id);
+  if(h%100 >= 68) return null;                                   // ~68% of places get a (demo) deal
+  const k = (h>>>8)%10;
+  if(k<6) return {type:'pct', value:[10,15,20,25,30,40,50][(h>>>12)%7], hour:['18:00','20:00','22:00','23:59'][(h>>>16)%4], demo:true};
+  if(k<8) return {type:'bogo', hour:['20:00','22:00','23:59'][(h>>>16)%3], demo:true};
+  return {type:'combo', hour:['18:00','22:00'][(h>>>16)%2], demo:true};
+}
+const dealScore = d => !d ? -1 : d.type==='pct' ? Number(d.value)||0 : d.type==='bogo' ? 50 : 15;
+const dealBadge = d => d.type==='pct' ? `-${d.value}%` : d.type==='bogo' ? '1+1' : '🎁';
+const dealText = d => t('d_'+d.type,{v:d.value});
+function dealWhen(d){
+  if(d.until) return t('validTo',{d:esc(d.until)});
+  return d.hour ? t('until',{h:d.hour}) : '';
+}
+function makeMenu(p){
+  const o = state.overrides.menus[p.id];
+  if(o && Array.isArray(o.items)) return {items:o.items.map(i=>({c:i.c||'main',n:i.name||i.n,p:Number(i.p)})), demo:false};
+  const base = MENUS[p.cat]; const h = hash('menu'+p.id);
+  const f = .9 + (h%21)/100;                                     // ±10% price variation
+  return {items: base.map(i=>({c:i.c,n:i.n,p:i.p*f})), demo:true};
+}
+function dishName(n){ if(Array.isArray(n)) return n[{az:0,en:1,ru:2}[state.lang]] ?? n[1] ?? n[0]; return n?.[state.lang] ?? n?.en ?? n?.az ?? ''; }
+
+function normalize(el, center){
+  const tg = el.tags||{}; const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+  if(!tg.name || lat==null || lon==null) return null;
+  const p = {id:`${el.type}/${el.id}`, name:tg['name:'+state.lang] || tg.name, tags:tg, lat, lon};
+  p.cat = categorize(tg);
+  p.dist = haversine(center.lat,center.lon,lat,lon);
+  p.deal = makeDeal(p);
+  return p;
+}
+
+/* ---------- network ---------- */
+async function geocode(q){
+  const u = `${CONFIG.NOMINATIM}/search?format=jsonv2&limit=5&addressdetails=0&accept-language=${state.lang}&q=${encodeURIComponent(q)}`;
+  const r = await fetch(u); if(!r.ok) throw new Error('geo');
+  return (await r.json()).map(x=>({lat:+x.lat, lon:+x.lon, label:x.display_name}));
+}
+async function overpass(center, radius){
+  const q = `[out:json][timeout:25];(node["amenity"~"^(restaurant|fast_food|cafe)$"](around:${radius},${center.lat},${center.lon});`+
+            `way["amenity"~"^(restaurant|fast_food|cafe)$"](around:${radius},${center.lat},${center.lon}););out center tags 250;`;
+  let lastErr;
+  for(const ep of CONFIG.OVERPASS){
+    try{
+      const r = await fetch(ep,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+      if(!r.ok) throw new Error('http '+r.status);
+      return (await r.json()).elements||[];
+    }catch(e){ lastErr=e; }
+  }
+  throw lastErr;
+}
+async function loadOverrides(){
+  for(const k of ['menus','deals']){
+    try{ const r = await fetch(k+'.json',{cache:'no-cache'}); if(r.ok){ const j=await r.json(); if(j && typeof j==='object') state.overrides[k]=j; } }catch{}
+  }
+}
+async function googleLookup(p){
+  const key = CONFIG.GOOGLE_API_KEY; if(!key) return null;
+  if(state.googleCache[p.id]!==undefined) return state.googleCache[p.id];
+  const r = await fetch('https://places.googleapis.com/v1/places:searchText',{method:'POST',
+    headers:{'Content-Type':'application/json','X-Goog-Api-Key':key,
+      'X-Goog-FieldMask':'places.displayName,places.rating,places.userRatingCount,places.priceLevel,places.googleMapsUri,places.photos,places.reviews,places.formattedAddress'},
+    body:JSON.stringify({textQuery:p.name, languageCode:state.lang, maxResultCount:1,
+      locationBias:{circle:{center:{latitude:p.lat,longitude:p.lon},radius:250}}})});
+  if(!r.ok) throw new Error('google '+r.status);
+  const j = await r.json(); const g = j.places?.[0] || null;
+  state.googleCache[p.id] = g; return g;
+}
+
+/* ---------- map ---------- */
+let map, markerLayer, meMarker;
+const markers = {};
+function initMap(){
+  if(typeof L==='undefined'){ $('#map').innerHTML='<div class="empty" style="margin:20px">🗺️</div>'; return; }
+  map = L.map('map',{zoomControl:true}).setView([40.4093,49.8671],12);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+  markerLayer = L.layerGroup().addTo(map);
+}
+function drawMap(fit){
+  if(!map) return;
+  markerLayer.clearLayers(); for(const k in markers) delete markers[k];
+  if(meMarker){ meMarker.remove(); meMarker=null; }
+  if(state.center){
+    meMarker = L.marker([state.center.lat,state.center.lon],{icon:L.divIcon({className:'',html:'<div class="pin me"><span>●</span></div>',iconSize:[0,0]})}).addTo(map);
+  }
+  const pts = [];
+  for(const p of visible()){
+    const m = L.marker([p.lat,p.lon],{icon:L.divIcon({className:'',html:`<div class="pin" data-id="${esc(p.id)}"><span>${p.deal?esc(dealBadge(p.deal)).replace('-',''):'•'}</span></div>`,iconSize:[0,0]}),title:p.name});
+    m.on('click',()=>openDetail(p.id)); m.addTo(markerLayer); markers[p.id]=m; pts.push([p.lat,p.lon]);
+  }
+  if(fit){
+    if(pts.length){ if(state.center) pts.push([state.center.lat,state.center.lon]); map.fitBounds(pts,{padding:[40,40],maxZoom:16}); }
+    else if(state.center) map.setView([state.center.lat,state.center.lon],14);
+  }
+}
+
+/* ---------- rendering ---------- */
+function visible(){
+  let a = state.places.filter(p=>(state.cat==='all'||p.cat===state.cat) && (!state.onlyDeals||p.deal));
+  a = a.slice().sort(state.sort==='deal' ? (x,y)=>dealScore(y.deal)-dealScore(x.deal)||x.dist-y.dist : (x,y)=>x.dist-y.dist);
+  return a;
+}
+function applyI18n(){
+  document.documentElement.lang = state.lang;
+  document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));
+  document.querySelectorAll('[data-i18n-html]').forEach(e=>e.innerHTML=t(e.dataset.i18nHtml));
+  document.querySelectorAll('[data-i18n-ph]').forEach(e=>e.placeholder=t(e.dataset.i18nPh));
+  $('#dClose').setAttribute('aria-label',t('close'));
+  document.title = 'AliSales — ' + t('tagline');
+  const idx = ['az','en','ru'].indexOf(state.lang);
+  $('#langInd').style.transform = `translateX(${idx*100}%)`;
+  document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===state.lang));
+  $('#themeBtn').textContent = state.theme==='dark' ? '🌙' : '☀️';
+  document.documentElement.dataset.theme = state.theme;
+  renderQuick(); renderFilters();
+}
+function renderQuick(){
+  $('#quick').innerHTML = PRESETS.map(p=>`<button class="chip" data-p="${p.id}">📍 ${esc(p.n[state.lang])}</button>`).join('');
+}
+function renderFilters(){
+  const cats = ['all',...CATS].map(c=>`<button class="chip ${state.cat===c?'on':''}" data-cat="${c}">${c==='all'?t('all'):CAT_ICON[c]+' '+t('cat_'+c)}</button>`).join('');
+  $('#filters').innerHTML = cats +
+    `<button class="chip ${state.onlyDeals?'on':''}" data-deals="1">${t('onlyDeals')}</button>`+
+    `<button class="chip ${state.sort==='deal'?'on':''}" data-sort="deal">${state.sort==='deal'?t('sortDeal'):t('sortNear')}</button>`;
+}
+let countAnim;
+function setCount(n){
+  const el = $('#count');
+  if(state.status==='loading'){ el.textContent = t('searching'); return; }
+  if(state.status==='idle'||state.status==='error'){ el.textContent = t('idle'); return; }
+  const tpl = t('found',{n:'\u0000'}); const [a,b] = tpl.split('\u0000');
+  cancelAnimationFrame(countAnim);
+  const t0 = performance.now(), dur = 600;
+  const step = now=>{ const k=Math.min(1,(now-t0)/dur), v=Math.round(n*(1-Math.pow(1-k,3)));
+    el.innerHTML = `${esc(a)}<em>${v}</em>${esc(b)}`; if(k<1) countAnim=requestAnimationFrame(step); };
+  countAnim = requestAnimationFrame(step);
+}
+function renderGrid(){
+  const g = $('#grid');
+  if(state.status==='loading'){ g.innerHTML = Array.from({length:6},()=>'<div class="sk"></div>').join(''); setCount(0); return; }
+  if(state.status==='idle'){ g.innerHTML = `<div class="empty"><big>🍽️</big>${esc(t('idleMsg'))}</div>`; setCount(0); return; }
+  if(state.status==='error'){ g.innerHTML = `<div class="empty err"><big>⚠️</big>${esc(state.error||t('errNet'))}</div>`; setCount(0); return; }
+  const list = visible(); setCount(list.length);
+  if(!list.length){ g.innerHTML = `<div class="empty"><big>🔍</big>${esc(t('none'))}</div>`; return; }
+  g.innerHTML = list.map((p,i)=>{
+    const tg = p.tags, feats = [];
+    if(tg.opening_hours==='24/7') feats.push(t('h247'));
+    if(tg.delivery==='yes') feats.push(t('f_delivery'));
+    if(tg.outdoor_seating==='yes') feats.push(t('f_outdoor'));
+    const addr = [tg['addr:street'],tg['addr:housenumber']].filter(Boolean).join(' ');
+    return `<button class="card ${state.selected===p.id?'sel':''}" style="--i:${Math.min(i,14)}" data-id="${esc(p.id)}">
+      ${p.deal?`<span class="badge">${esc(dealBadge(p.deal))}</span>`:''}
+      <div class="ctop"><div class="ico">${CAT_ICON[p.cat]}</div>
+        <div style="padding-right:${p.deal?'62px':'0'}"><h3>${esc(p.name)}</h3><div class="meta">${esc(t('cat_'+p.cat))} · ${fmtDist(p.dist)}</div></div></div>
+      ${p.deal?`<div class="dealline">${esc(dealText(p.deal))}</div>`:''}
+      ${addr?`<div class="addr">📍 ${esc(addr)}</div>`:''}
+      ${feats.length?`<div class="tags">${feats.map(f=>`<span class="tag">${esc(f)}</span>`).join('')}</div>`:''}
+    </button>`;}).join('');
+}
+function rerender(fit){ renderGrid(); if(map) drawMap(fit); }
+
+/* ---------- detail drawer ---------- */
+let lastFocus;
+function openDetail(id){
+  const p = state.places.find(x=>x.id===id); if(!p) return;
+  state.selected = id; state.tab = 'info'; lastFocus = document.activeElement;
+  document.querySelectorAll('.card').forEach(c=>c.classList.toggle('sel',c.dataset.id===id));
+  document.querySelectorAll('.pin').forEach(e=>e.classList.toggle('sel',e.dataset.id===id));
+  renderDetail(); $('#overlay').classList.add('show'); $('#drawer').classList.add('show'); $('#drawer').setAttribute('aria-hidden','false');
+  document.body.style.overflow='hidden'; $('#dClose').focus();
+}
+function closeDetail(){
+  $('#overlay').classList.remove('show'); $('#drawer').classList.remove('show'); $('#drawer').setAttribute('aria-hidden','true');
+  document.body.style.overflow=''; $('#dbody').innerHTML=''; state.selected=null;
+  document.querySelectorAll('.card.sel,.pin.sel').forEach(c=>c.classList.remove('sel'));
+  lastFocus?.focus?.();
+}
+const gLinks = p => ({
+  open:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name)}%20${p.lat},${p.lon}`,
+  route:`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`,
+  embed:`https://www.google.com/maps?q=${encodeURIComponent(p.name)}&ll=${p.lat},${p.lon}&z=17&output=embed&hl=${state.lang}`
+});
+function renderDetail(){
+  const p = state.places.find(x=>x.id===state.selected); if(!p) return;
+  $('#dIco').textContent = CAT_ICON[p.cat]; $('#dName').textContent = p.name;
+  $('#dMeta').textContent = `${t('cat_'+p.cat)} · ${fmtDist(p.dist)}`;
+  $('#tabs').innerHTML = [['info','tabInfo'],['menu','tabMenu'],['map','tabMap']].map(([k,l])=>`<button class="${state.tab===k?'on':''}" data-tab="${k}">${t(l)}</button>`).join('');
+  const tg = p.tags, L_ = gLinks(p);
+  const addr = [tg['addr:street'],tg['addr:housenumber'],tg['addr:city']].filter(Boolean).join(', ');
+  const phoneRaw = tg.phone || tg['contact:phone']; const phone = phoneRaw ? phoneRaw.split(';')[0].trim() : '';
+  const web = safeUrl(tg.website || tg['contact:website'] || ''); 
+  const hours = tg.opening_hours==='24/7' ? t('h247') : tg.opening_hours;
+  const feats = [['outdoor_seating','f_outdoor'],['delivery','f_delivery'],['takeaway','f_takeaway'],['wheelchair','f_wheelchair']].filter(([k])=>tg[k]==='yes').map(([,l])=>t(l));
+  if(tg.internet_access==='wlan' || tg.internet_access==='yes') feats.push(t('f_wifi'));
+  const row = (k,v)=>`<div><span class="k">${esc(t(k))}</span><span>${v||`<span style="color:var(--muted)">${esc(t('noInfo'))}</span>`}</span></div>`;
+  const dealHtml = p.deal ? `<div class="dealbox"><b>🔥 ${esc(dealText(p.deal))}</b><small>${dealWhen(p.deal)}</small></div>${p.deal.demo?`<div class="note">${esc(t('demoDeal'))}</div>`:''}` : '';
+  const menu = makeMenu(p);
+  const courses = ['starter','main','dessert','drink'];
+  let idx = 0;
+  const menuHtml = (menu.demo?`<div class="note">${esc(t('demoMenu'))}</div>`:'') +
+    (menu.items.length ? courses.map(c=>{ const it = menu.items.filter(i=>i.c===c); if(!it.length) return '';
+      return `<div class="course">${esc(t('c_'+c))}</div>`+it.map(i=>`<div class="dish" style="--i:${Math.min(idx++,12)}"><b>${esc(dishName(i.n))}</b><span class="p">${fmtPrice(i.p)}</span></div>`).join('');
+    }).join('') : `<div class="note">${esc(t('noMenu'))}</div>`);
+  const body = $('#dbody');
+  body.innerHTML = `
+    <div class="pane ${state.tab==='info'?'on':''}" data-pane="info">
+      ${dealHtml}
+      <div class="acts">
+        <a class="btn primary" href="${L_.open}" target="_blank" rel="noopener">🗺️ ${esc(t('openG'))}</a>
+        <a class="btn ghost" href="${L_.route}" target="_blank" rel="noopener">🧭 ${esc(t('route'))}</a>
+        ${phone?`<a class="btn ghost" href="tel:${esc(phone.replace(/[^+\d]/g,''))}">📞 ${esc(t('call'))}</a>`:''}
+      </div>
+      <div class="gbox" id="gbox"></div>
+      <div class="info">
+        ${row('address',esc(addr))}
+        ${row('phone',phone?`<a href="tel:${esc(phone.replace(/[^+\d]/g,''))}">${esc(phone)}</a>`:'')}
+        ${row('website',web?`<a href="${esc(web)}" target="_blank" rel="noopener">${esc(web.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''))}</a>`:'')}
+        ${row('hours',esc(hours||''))}
+        ${row('features',feats.map(f=>`<span class="tag" style="margin-right:6px">${esc(f)}</span>`).join(''))}
+        ${row('dist',fmtDist(p.dist))}
+      </div>
+    </div>
+    <div class="pane ${state.tab==='menu'?'on':''}" data-pane="menu">${menuHtml}</div>
+    <div class="pane ${state.tab==='map'?'on':''}" data-pane="map" id="mapPane"></div>`;
+  if(state.tab==='map') mountGoogleMap(p);
+  fillGoogleBox(p);
+}
+function mountGoogleMap(p){
+  const pane = $('#mapPane'); if(!pane || pane.querySelector('iframe')) return;
+  const L_ = gLinks(p);
+  pane.innerHTML = `<iframe class="gmap" title="${esc(t('mapTitle'))}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="${L_.embed}"></iframe>
+    <div class="acts"><a class="btn primary" href="${L_.open}" target="_blank" rel="noopener">🗺️ ${esc(t('openG'))}</a><a class="btn ghost" href="${L_.route}" target="_blank" rel="noopener">🧭 ${esc(t('route'))}</a></div>`;
+}
+async function fillGoogleBox(p){
+  const box = $('#gbox'); if(!box) return;
+  if(!CONFIG.GOOGLE_API_KEY){ box.innerHTML = `<div style="font-size:13px;color:var(--muted)">ⓘ ${esc(t('noGoogle'))}</div>`; return; }
+  box.innerHTML = `<div style="color:var(--muted);font-size:13px">${esc(t('gLoading'))}</div>`;
+  try{
+    const g = await googleLookup(p);
+    if(state.selected!==p.id || !$('#gbox')) return;
+    if(!g){ $('#gbox').remove(); return; }
+    const key = CONFIG.GOOGLE_API_KEY, price = {PRICE_LEVEL_INEXPENSIVE:'$',PRICE_LEVEL_MODERATE:'$$',PRICE_LEVEL_EXPENSIVE:'$$$',PRICE_LEVEL_VERY_EXPENSIVE:'$$$$'}[g.priceLevel]||'';
+    const stars = n=>'★'.repeat(Math.round(n))+'☆'.repeat(5-Math.round(n));
+    const photos = (g.photos||[]).slice(0,5).map(ph=>`<img loading="lazy" alt="" src="https://places.googleapis.com/v1/${ph.name}/media?maxWidthPx=500&key=${encodeURIComponent(key)}">`).join('');
+    const revs = (g.reviews||[]).slice(0,3).map(r=>`<div class="rev"><b>${esc(r.authorAttribution?.displayName||'')}</b> <span class="stars">${stars(r.rating||0)}</span> · ${esc(r.relativePublishTimeDescription||'')}<br>${esc((r.text?.text||'').slice(0,220))}</div>`).join('');
+    $('#gbox').innerHTML = `<div><b>${esc(t('gRating'))}:</b> <span class="stars">${g.rating?stars(g.rating):''}</span> ${g.rating??''} ${g.userRatingCount?`(${g.userRatingCount} ${esc(t('gReviews'))})`:''} ${price?`· ${price}`:''}</div>
+      ${photos?`<div class="photos">${photos}</div>`:''}${revs}
+      ${g.googleMapsUri&&safeUrl(g.googleMapsUri)?`<div style="margin-top:8px"><a href="${esc(safeUrl(g.googleMapsUri))}" target="_blank" rel="noopener" style="color:var(--teal)">${esc(t('gView'))} →</a></div>`:''}`;
+  }catch(e){ if($('#gbox')) $('#gbox').remove(); }
+}
+
+/* ---------- search flow ---------- */
+async function searchAt(center){
+  state.center = center; state.status='loading'; state.places=[]; rerender(false);
+  document.querySelector('main').scrollIntoView({behavior:'smooth',block:'start'});
+  try{
+    const els = await overpass(center, state.radius);
+    const seen = new Set();
+    state.places = els.map(e=>normalize(e,center)).filter(p=>p && !seen.has(p.id) && seen.add(p.id));
+    state.status = 'done';
+  }catch(e){ state.status='error'; state.error=t('errNet'); }
+  rerender(true);
+}
+async function searchByText(q){
+  q = q.trim(); if(!q) return;
+  hideSugg(); state.status='loading'; rerender(false);
+  try{
+    const r = await geocode(q);
+    if(!r.length){ state.status='error'; state.error=t('errGeo'); rerender(false); return; }
+    $('#q').value = r[0].label.split(',').slice(0,3).join(',');
+    await searchAt({lat:r[0].lat,lon:r[0].lon,label:r[0].label});
+  }catch(e){ state.status='error'; state.error=t('errNet'); rerender(false); }
+}
+function locateMe(){
+  if(!navigator.geolocation){ state.status='error'; state.error=t('errLoc'); rerender(false); return; }
+  state.status='loading'; rerender(false);
+  navigator.geolocation.getCurrentPosition(
+    pos=>{ $('#q').value=''; searchAt({lat:pos.coords.latitude,lon:pos.coords.longitude,label:'me'}); },
+    ()=>{ state.status='error'; state.error=t('errLoc'); rerender(false); },
+    {enableHighAccuracy:true,timeout:12000});
+}
+
+/* autocomplete */
+let suggTimer, suggSeq=0;
+function hideSugg(){ $('#sugg').classList.remove('show'); }
+$('#q').addEventListener('input',e=>{
+  clearTimeout(suggTimer); const v=e.target.value.trim(); if(v.length<3){ hideSugg(); return; }
+  suggTimer = setTimeout(async()=>{
+    const my = ++suggSeq;
+    try{ const r = await geocode(v); if(my!==suggSeq) return;
+      const s=$('#sugg'); s.innerHTML = r.map((x,i)=>`<button type="button" data-i="${i}">📍 ${esc(x.label)}</button>`).join(''); s._r=r; s.classList.toggle('show',r.length>0);
+    }catch{}
+  },650);
+});
+$('#sugg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; const x=$('#sugg')._r[+b.dataset.i];
+  $('#q').value=x.label.split(',').slice(0,3).join(','); hideSugg(); searchAt({lat:x.lat,lon:x.lon,label:x.label}); });
+document.addEventListener('click',e=>{ if(!e.target.closest('.search')) hideSugg(); });
+
+/* events */
+$('#form').addEventListener('submit',e=>{ e.preventDefault(); searchByText($('#q').value); });
+$('#locBtn').addEventListener('click',locateMe);
+$('#radius').addEventListener('change',e=>{ state.radius=+e.target.value; if(state.center) searchAt(state.center); });
+$('#quick').addEventListener('click',e=>{ const b=e.target.closest('[data-p]'); if(!b) return; const p=PRESETS.find(x=>x.id===b.dataset.p);
+  $('#q').value=p.n[state.lang]; searchAt({lat:p.lat,lon:p.lon,label:p.n[state.lang]}); });
+$('#filters').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.cat) state.cat=b.dataset.cat;
+  if(b.dataset.deals) state.onlyDeals=!state.onlyDeals;
+  if(b.dataset.sort) state.sort = state.sort==='deal'?'near':'deal';
+  renderFilters(); rerender(true);
+});
+$('#grid').addEventListener('click',e=>{ const c=e.target.closest('.card'); if(c) openDetail(c.dataset.id); });
+$('#tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-tab]'); if(!b) return; state.tab=b.dataset.tab;
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('on',x.dataset.pane===state.tab));
+  if(state.tab==='map') mountGoogleMap(state.places.find(x=>x.id===state.selected)); });
+$('#dClose').addEventListener('click',closeDetail); $('#overlay').addEventListener('click',closeDetail);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&state.selected) closeDetail(); });
+$('#lang').addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b||b.dataset.l===state.lang) return;
+  state.lang=b.dataset.l; store.set('as_lang',state.lang); applyI18n();
+  for(const p of state.places){ p.name = p.tags['name:'+state.lang] || p.tags.name; }
+  rerender(false); if(state.selected) renderDetail();
+  for(const s of ['#grid','.hero h1','#count']) document.querySelector(s)?.classList.remove('fade'), void document.querySelector(s)?.offsetWidth, document.querySelector(s)?.classList.add('fade'); });
+$('#themeBtn').addEventListener('click',()=>{ state.theme=state.theme==='dark'?'light':'dark'; store.set('as_theme',state.theme); applyI18n(); });
+
+/* boot */
+initMap(); applyI18n(); rerender(false); loadOverrides();
+
+/* README (real data):
+   menus.json  { "node/123456": { "items":[ {"c":"main","name":{"az":"Plov","en":"Plov","ru":"Плов"},"p":18} ] } }
+   deals.json  { "node/123456": { "type":"pct","value":20,"until":"2026-12-31" } }   // type: pct | bogo | combo
+   The key is the OpenStreetMap id shown as data-id on each card (node/… or way/…). */
+</script>
+</body>
+</html>
